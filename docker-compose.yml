@@ -131,6 +131,7 @@ services:
     environment:
       <<: *ingestion-env
       SERVICE_NAME: ingest-worker
+    deploy: {replicas: "${INGEST_WORKERS:-2}"}
     depends_on:
       redis: {condition: service_healthy}
       qdrant-1: {condition: service_healthy}

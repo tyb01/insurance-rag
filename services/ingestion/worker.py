@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import socket
+import threading
 import time
 
 from prometheus_client import Counter, Histogram, start_http_server
@@ -53,18 +54,42 @@ def process(r, client, tokenizer, job, **kwargs):
         collection=COLLECTION, **{**fields, **result})
 
 
+def start_heartbeat(r, me):
+    def beat():
+        while True:
+            try:
+                r.set(f"ingest:alive:{me}", 1, ex=120)
+            except Exception:
+                logger.exception("heartbeat failed")
+            time.sleep(5)
+    r.set(f"ingest:alive:{me}", 1, ex=120)
+    threading.Thread(target=beat, daemon=True).start()
+
+
+def recover_orphans(r, me):
+    """Requeue jobs held by workers whose heartbeat has expired."""
+    for key in r.scan_iter("ingest:processing:*"):
+        owner = key.split(":", 2)[2]
+        if owner != me and not r.exists(f"ingest:alive:{owner}"):
+            while r.lmove(key, jobs.QUEUE, "RIGHT", "LEFT"):
+                log(logger, "recovered orphaned job", logging.WARNING, dead_worker=owner)
+
+
 def main():
     r = jobs.connect()
     client = QdrantClient(url=os.getenv("QDRANT_URL", "http://qdrant:6333"), timeout=60)
     tokenizer = Tokenizer.from_file(os.getenv("TOKENIZER_PATH", "/app/tokenizer.json"))
     tokenizer.no_truncation()
     start_http_server(9100)
+    me = socket.gethostname()
+    start_heartbeat(r, me)
     mine = f"ingest:processing:{socket.gethostname()}"
     while r.lmove(mine, jobs.QUEUE, "RIGHT", "LEFT"):  # recover work after a crash
         pass
     log(logger, "worker ready", collection=COLLECTION)
     while True:
         try:
+            recover_orphans(r, me)
             raw = r.blmove(jobs.QUEUE, mine, 5, "RIGHT", "LEFT")
             if raw:
                 process(r, client, tokenizer, json.loads(raw))
