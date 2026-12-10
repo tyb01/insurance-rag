@@ -19,3 +19,5 @@ scrape_configs:
     dns_sd_configs: [{names: [cadvisor], type: A, port: 8080, refresh_interval: 10s}]
   - job_name: qdrant
     static_configs: [{targets: ["qdrant-1:6333", "qdrant-2:6333", "qdrant-3:6333"]}]
+  - job_name: storage-exporter
+    static_configs: [{targets: ["storage-exporter:9101"]}]

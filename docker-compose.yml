@@ -139,6 +139,13 @@ services:
       redis: {condition: service_healthy}
       qdrant-1: {condition: service_healthy}
 
+  storage-exporter:
+    build: {context: ., dockerfile: services/ingestion/Dockerfile}
+    image: insurance-rag-ingestion
+    command: ["python", "storage_exporter.py"]
+    volumes: ["qdrant1_data:/qdrant/1:ro", "qdrant2_data:/qdrant/2:ro", "qdrant3_data:/qdrant/3:ro"]
+    restart: unless-stopped
+
 volumes:
   qdrant1_data:
   qdrant2_data:
