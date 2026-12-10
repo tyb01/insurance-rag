@@ -1,0 +1,70 @@
+name: insurance-rag
+
+x-ingestion: &ingestion
+  build: {context: ., dockerfile: services/ingestion/Dockerfile}
+  image: insurance-rag-ingestion
+  environment: &ingestion-env
+    REDIS_URL: redis://redis:6379/0
+    QDRANT_URL: http://qdrant:6333
+    EMBEDDING_URL: http://embedding:8000
+    CHUNK_SIZE: ${CHUNK_SIZE:-512}
+    CHUNK_OVERLAP_PCT: ${CHUNK_OVERLAP_PCT:-10}
+  volumes: [uploads:/data/uploads]
+  restart: unless-stopped
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: [qdrant_data:/qdrant/storage]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  embedding:
+    build: {context: ., dockerfile: services/embedding/Dockerfile}
+    environment:
+      SERVICE_NAME: embedding
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  ingest-api:
+    <<: *ingestion
+    command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *ingestion-env
+      SERVICE_NAME: ingest-api
+    ports: ["127.0.0.1:8001:8000"]
+    depends_on:
+      redis: {condition: service_healthy}
+
+  ingest-worker:
+    <<: *ingestion
+    environment:
+      <<: *ingestion-env
+      SERVICE_NAME: ingest-worker
+    depends_on:
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_healthy}
+      embedding: {condition: service_healthy}
+
+volumes:
+  qdrant_data:
+  redis_data:
+  uploads:
