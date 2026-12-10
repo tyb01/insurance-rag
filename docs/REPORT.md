@@ -37,7 +37,7 @@ Reference answers were drafted with AI assistance; 0 of 50 are marked as manuall
 - Chosen setting: chunk 512, top-k 10, to keep cross-document coverage. Each setting ran once, so small differences may be noise.
 
 ## Load test (mock LLM, so it excludes real LLM latency and rate limits)
-Load test had not finished when this report was written.
+Results are in the section at the end of this report.
 
 ## Failure tests performed
 | Test | Result |
@@ -62,3 +62,38 @@ Grafana dashboard, three or more alerts (latency, error rate, availability) and 
 
 ## Improvements
 Reranking or hybrid search, a third experiment (overlap or LLM model), longer load tests with the real LLM, and multi-host deployment.
+
+## Load test results (mock LLM, 10 s per level)
+
+| replicas | users | req_per_s | avg_s | p95_s | error_pct | cpu_pct | mem_gib |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 1.16 | 0.859 | 0.87 | 0.0 | 31 | 3.63 |
+| 1 | 10 | 10.7 | 0.903 | 1.022 | 0.0 | 111 | 3.69 |
+| 1 | 25 | 22.6 | 1.087 | 1.308 | 0.0 | 261 | 3.76 |
+| 1 | 50 | 33.56 | 1.436 | 1.981 | 0.0 | 342 | 3.86 |
+| 1 | 100 | 32.66 | 1.875 | 2.737 | 58.6 | 434 | 3.89 |
+| 2 | 1 | 1.16 | 0.864 | 0.874 | 0.0 | 33 | 4.95 |
+| 2 | 10 | 10.58 | 0.905 | 1.008 | 0.0 | 170 | 4.97 |
+| 2 | 25 | 24.17 | 0.99 | 1.47 | 0.0 | 428 | 5.02 |
+| 2 | 50 | 36.22 | 1.312 | 1.865 | 0.0 | 716 | 5.1 |
+| 2 | 100 | 38.18 | 2.444 | 3.686 | 0.0 | 725 | 5.17 |
+| 4 | 1 | 1.16 | 0.861 | 0.875 | 0.0 | 51 | 7.09 |
+| 4 | 10 | 11.08 | 0.89 | 0.968 | 0.0 | 259 | 7.06 |
+| 4 | 25 | 24.97 | 0.963 | 1.255 | 0.0 | 512 | 7.13 |
+| 4 | 50 | 36.32 | 1.323 | 1.803 | 0.0 | 754 | 7.23 |
+
+```mermaid
+xychart-beta
+  title "Throughput at 50 users"
+  x-axis ["1 replica", "2 replicas", "4 replicas"]
+  y-axis "req/s"
+  bar [33.56, 36.22, 36.32]
+```
+
+The 4 replicas / 100 users level was not completed.
+
+## Bottleneck analysis
+- 1 replica, 100 users: 58.6% errors, likely backpressure rejections (64 in-flight limit).
+- 2 replicas, 100 users: 0% errors, 38 req/s, P95 3.7 s.
+- Throughput levels off near 36 req/s. CPU reached 754% of 800% (8 cores), so host CPU is the likely limit.
+- Improvements: more hosts, query embedding cache, tuned embedding threads.
