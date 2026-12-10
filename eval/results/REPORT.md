@@ -9,6 +9,8 @@
 | Run | Answer relevancy | Faithfulness | Context precision | Context recall | Answer correctness |
 |---|---|---|---|---|---|
 | baseline | 0.6487 | 0.6684 | 0.4108 | 0.6646 | 0.528 |
+| chunk1024 | 0.6572 | 0.7014 | 0.4338 | 0.8417 | 0.5605 |
+| chunk256 | 0.7898 | 0.7526 | 0.455 | 0.7458 | 0.6294 |
 | topk10 | 0.7413 | 0.7447 | 0.3974 | 0.8021 | 0.593 |
 | topk3 | 0.6115 | 0.6432 | 0.4125 | 0.55 | 0.4417 |
 
@@ -17,6 +19,8 @@
 | Run | Correct abstentions | Wrong abstentions | Mean latency (s) | P95 latency (s) | Generation cost (USD) | Failed queries | Unscored values |
 |---|---|---|---|---|---|---|---|
 | baseline | 10/10 | 11/40 | 1.8508 | 4.911 | 0.019111 | 0 | 0 |
+| chunk1024 | 10/10 | 10/40 | 2.9038 | 5.974 | 0.069391 | 0 | 0 |
+| chunk256 | 10/10 | 5/40 | 1.9755 | 4.327 | 0.0218 | 0 | 0 |
 | topk10 | 10/10 | 6/40 | 2.435 | 5.216 | 0.033211 | 0 | 0 |
 | topk3 | 10/10 | 13/40 | 1.8244 | 4.095 | 0.009877 | 0 | 0 |
 
