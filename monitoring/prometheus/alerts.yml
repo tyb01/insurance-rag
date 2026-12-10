@@ -1,0 +1,48 @@
+groups:
+  - name: rag-alerts
+    rules:
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, sum(rate(gateway_latency_seconds_bucket[5m])) by (le)) > 8
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "P95 query latency is above 8 seconds"}
+      - alert: HighErrorRate
+        expr: sum(rate(gateway_requests_total{status!="ok"}[5m])) / sum(rate(gateway_requests_total[5m])) > 0.05
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "More than 5% of queries are failing"}
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "{{ $labels.job }} instance {{ $labels.instance }} is down"}
+      - alert: ServiceUnavailable
+        expr: absent(up{job="gateway"} == 1)
+        for: 1m
+        labels: {severity: critical, service: gateway}
+        annotations: {summary: "No healthy gateway instance"}
+      - alert: ServiceUnavailable
+        expr: absent(up{job="embedding"} == 1)
+        for: 1m
+        labels: {severity: critical, service: embedding}
+        annotations: {summary: "No healthy embedding instance"}
+      - alert: ServiceUnavailable
+        expr: absent(up{job="retrieval"} == 1)
+        for: 1m
+        labels: {severity: critical, service: retrieval}
+        annotations: {summary: "No healthy retrieval instance"}
+      - alert: ServiceUnavailable
+        expr: absent(up{job="generation"} == 1)
+        for: 1m
+        labels: {severity: critical, service: generation}
+        annotations: {summary: "No healthy generation instance"}
+      - alert: ServiceUnavailable
+        expr: absent(up{job="ingest-api"} == 1)
+        for: 1m
+        labels: {severity: critical, service: ingest-api}
+        annotations: {summary: "No healthy ingest-api instance"}
+      - alert: ServiceUnavailable
+        expr: absent(up{job="ingest-worker"} == 1)
+        for: 1m
+        labels: {severity: critical, service: ingest-worker}
+        annotations: {summary: "No healthy ingest-worker instance"}

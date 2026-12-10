@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 15s
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: gateway
+    dns_sd_configs: [{names: [gateway], type: A, port: 8000, refresh_interval: 10s}]
+  - job_name: embedding
+    dns_sd_configs: [{names: [embedding], type: A, port: 8000, refresh_interval: 10s}]
+  - job_name: retrieval
+    dns_sd_configs: [{names: [retrieval], type: A, port: 8000, refresh_interval: 10s}]
+  - job_name: generation
+    dns_sd_configs: [{names: [generation], type: A, port: 8000, refresh_interval: 10s}]
+  - job_name: ingest-api
+    dns_sd_configs: [{names: [ingest-api], type: A, port: 8000, refresh_interval: 10s}]
+  - job_name: ingest-worker
+    dns_sd_configs: [{names: [ingest-worker], type: A, port: 9100, refresh_interval: 10s}]
+  - job_name: cadvisor
+    dns_sd_configs: [{names: [cadvisor], type: A, port: 8080, refresh_interval: 10s}]
+  - job_name: qdrant
+    static_configs: [{targets: ["qdrant-1:6333", "qdrant-2:6333", "qdrant-3:6333"]}]

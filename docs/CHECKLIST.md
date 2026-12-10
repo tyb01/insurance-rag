@@ -4,7 +4,7 @@
 - [x] 1. Setup
 - [x] 2. Ingestion, embedding, Qdrant
 - [x] 3. Retrieval, generation, API gateway
-- [ ] 4. Replicas, load balancer, Qdrant cluster
+- [x] 4. Replicas, load balancer, Qdrant cluster
 - [ ] 5. Prometheus, Grafana, Loki, alerts
 - [ ] 6. Evaluation (50 questions) and experiments
 - [ ] 7. Load tests and failure tests
