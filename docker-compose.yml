@@ -64,6 +64,56 @@ services:
       qdrant: {condition: service_healthy}
       embedding: {condition: service_healthy}
 
+  retrieval:
+    build: {context: ., dockerfile: services/retrieval/Dockerfile}
+    environment:
+      SERVICE_NAME: retrieval
+      QDRANT_URL: http://qdrant:6333
+      EMBEDDING_URL: http://embedding:8000
+      CHUNK_SIZE: ${CHUNK_SIZE:-512}
+      CHUNK_OVERLAP_PCT: ${CHUNK_OVERLAP_PCT:-10}
+      TOP_K: ${TOP_K:-5}
+    ports: ["127.0.0.1:8002:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      retries: 6
+    depends_on:
+      qdrant: {condition: service_healthy}
+      embedding: {condition: service_healthy}
+    restart: unless-stopped
+
+  generation:
+    build: {context: ., dockerfile: services/generation/Dockerfile}
+    environment:
+      SERVICE_NAME: generation
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GENERATION_MODEL: ${GENERATION_MODEL:-openai/gpt-4o-mini}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_MODE: ${LLM_MODE:-live}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
+      MIN_SCORE: ${MIN_SCORE:-0.55}
+    ports: ["127.0.0.1:8003:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      retries: 6
+    restart: unless-stopped
+
+  gateway:
+    build: {context: ., dockerfile: services/gateway/Dockerfile}
+    environment:
+      SERVICE_NAME: gateway
+    ports: ["127.0.0.1:8010:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      retries: 6
+    depends_on:
+      retrieval: {condition: service_healthy}
+      generation: {condition: service_healthy}
+    restart: unless-stopped
+
 volumes:
   qdrant_data:
   redis_data:

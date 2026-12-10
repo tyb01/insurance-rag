@@ -2,8 +2,8 @@
 
 ## Build steps
 - [x] 1. Setup
-- [ ] 2. Ingestion, embedding, Qdrant
-- [ ] 3. Retrieval, generation, API gateway
+- [x] 2. Ingestion, embedding, Qdrant
+- [x] 3. Retrieval, generation, API gateway
 - [ ] 4. Replicas, load balancer, Qdrant cluster
 - [ ] 5. Prometheus, Grafana, Loki, alerts
 - [ ] 6. Evaluation (50 questions) and experiments
