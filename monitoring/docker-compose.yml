@@ -37,6 +37,22 @@ services:
     ports: ["127.0.0.1:3000:3000"]
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.5.3
+    user: "0"
+    volumes: [loki_data:/tmp/loki]
+    ports: ["127.0.0.1:3100:3100"]
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.10.0
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
 volumes:
   prometheus_data:
+  loki_data:
   grafana_data:

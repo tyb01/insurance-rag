@@ -1,0 +1,42 @@
+discovery.docker "rag" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=insurance-rag"]
+  }
+}
+
+discovery.relabel "rag" {
+  targets = discovery.docker.rag.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "rag" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.rag.output
+  forward_to = [loki.process.rag.receiver]
+}
+
+loki.process "rag" {
+  stage.json {
+    expressions = {level = "level"}
+  }
+  stage.labels {
+    values = {level = ""}
+  }
+  forward_to = [loki.write.rag.receiver]
+}
+
+loki.write "rag" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
